@@ -83,7 +83,7 @@ val commonModule = module {
     }
 
     single {
-        GpsTrackerManager(get())
+        GpsTrackerManager(get(), get())
     }
 
     factory <SplashViewModel> {
@@ -115,7 +115,7 @@ val commonModule = module {
     }
 
     factory <PlayViewModel> {
-        PlayViewModel(get(), get(), get())
+        PlayViewModel(get(), get())
     }
 
 }

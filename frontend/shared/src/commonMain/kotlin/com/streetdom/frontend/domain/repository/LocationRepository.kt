@@ -1,9 +1,11 @@
 package com.streetdom.frontend.domain.repository
 
 import com.streetdom.frontend.domain.model.GpsPosition
+import kotlinx.coroutines.flow.Flow
 
 interface LocationRepository {
 
-    fun isLocationEnabled(): Boolean
     suspend fun getCurrentLocation(): GpsPosition?
+    fun locationStream(): Flow<GpsPosition>
+    fun isLocationEnabled(): Boolean
 }

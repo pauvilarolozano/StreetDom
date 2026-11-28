@@ -3,13 +3,12 @@ package com.streetdom.frontend.presentation.screens.play
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.streetdom.frontend.domain.model.GpsPosition
+import com.streetdom.frontend.domain.model.GpsSignalQuality
 import com.streetdom.frontend.presentation.screens.play.map.MapConfig
 import com.streetdom.frontend.presentation.screens.play.map.MapView
 import org.koin.compose.koinInject
@@ -21,15 +20,14 @@ fun PlayScreen(
     onBack: () -> Unit
 ) {
     val viewModel: PlayViewModel = koinViewModel()
-    val mapConfig: MapConfig = koinInject()
     val uiState = viewModel.uiState
-    val gpsPosition by viewModel.gpsPosition.collectAsState()
+    val mapConfig: MapConfig = koinInject()
 
     PlayContent(
         onBack = onBack,
         mapConfig = mapConfig,
         uiState = uiState,
-        gpsPosition = gpsPosition,
+        gpsPosition = uiState.currentGpsPosition,
         onReloadMap = viewModel::reloadMap,
         onToggleTracking = viewModel::onToggleTracking
     )
@@ -73,6 +71,30 @@ private fun PlayContent(
                 segments = uiState.currentGame?.segments.orEmpty(),
                 mapConfig = mapConfig
             )
+
+            if (uiState.isTrackingActive) {
+                val (text, containerColor, contentColor) = when (uiState.signalQuality) {
+                    GpsSignalQuality.GOOD -> Triple("GPS OK", Color(0xFF2E7D32), Color.White)
+                    GpsSignalQuality.WEAK -> Triple("⚠️ GPS Débil", Color(0xFFF57C00), Color.White)
+                    GpsSignalQuality.LOST -> Triple("❌ Sin Señal GPS", MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 8.dp),
+                    color = containerColor,
+                    shape = MaterialTheme.shapes.small,
+                    tonalElevation = 4.dp
+                ) {
+                    Text(
+                        text = text,
+                        color = contentColor,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
 
             if (uiState.isLoading) {
                 CircularProgressIndicator(

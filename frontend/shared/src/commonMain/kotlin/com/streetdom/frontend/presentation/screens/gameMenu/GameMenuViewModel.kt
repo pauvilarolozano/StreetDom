@@ -28,7 +28,7 @@ class GameMenuViewModel(
                 )
             }
         }
-        if (gameUseCase.getCurrentGame() == null) {
+        if (gameUseCase.currentGame.value == null) {
             viewModelScope.launch {
                 when (gameUseCase.loadCurrentGame()) {
                     is GetCurrentGameResult.Success, GetCurrentGameResult.NotFound -> Unit

@@ -5,17 +5,21 @@ import com.streetdom.frontend.data.remote.GameApi
 import com.streetdom.frontend.data.request.CreateGameRequest
 import com.streetdom.frontend.data.request.FinishGameRequest
 import com.streetdom.frontend.data.request.GpsPositionRequest
+import com.streetdom.frontend.data.request.RecordMovementsRequest
 import com.streetdom.frontend.data.request.StartGameRequest
 import com.streetdom.frontend.data.response.ErrorResponse
 import com.streetdom.frontend.domain.model.CurrentGame
 import com.streetdom.frontend.domain.model.GpsPosition
 import com.streetdom.frontend.domain.model.Player
 import com.streetdom.frontend.domain.model.PlayerRole
+import com.streetdom.frontend.domain.model.StreetSegment
+import com.streetdom.frontend.domain.model.StreetSegmentState
 import com.streetdom.frontend.domain.repository.GameRepository
 import com.streetdom.frontend.domain.result.CreateGameResult
 import com.streetdom.frontend.domain.result.FinishGameResult
 import com.streetdom.frontend.domain.result.GetCurrentGameResult
 import com.streetdom.frontend.domain.result.GetGameSegmentsResult
+import com.streetdom.frontend.domain.result.SendMovementsResult
 import com.streetdom.frontend.domain.result.StartGameResult
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ClientRequestException
@@ -138,7 +142,7 @@ class GameRepositoryImpl(
 
     override suspend fun loadCurrentGame(): GetCurrentGameResult {
         return try {
-            val game = gameApi.getCurrentGame()?.toDomain()
+            val game = gameApi.fetchCurrentGame()?.toDomain()
             _currentGame.value = game
             if (game == null) GetCurrentGameResult.NotFound else GetCurrentGameResult.Success(game)
         } catch (exception: CancellationException) {
@@ -152,13 +156,9 @@ class GameRepositoryImpl(
         }
     }
 
-    override fun getCurrentGame(): CurrentGame? {
-        return _currentGame.value
-    }
-
     override suspend fun loadGameSegments(gameId: String): GetGameSegmentsResult {
         return try {
-            val response = gameApi.getGameSegments(gameId)
+            val response = gameApi.fetchGameSegments(gameId)
             val segments = response.segments.map { it.toDomain() }
 
             _currentGame.update { activeGame ->
@@ -177,7 +177,78 @@ class GameRepositoryImpl(
         }
     }
 
+
+    override suspend fun sendMovements(gameId: String, positions: List<GpsPosition>): SendMovementsResult {
+        if (positions.isEmpty()) {
+            return SendMovementsResult.EmptyPositions
+        }
+
+        val activeGame = _currentGame.value
+        if (activeGame == null || activeGame.gameId != gameId) {
+            return SendMovementsResult.NoGameIdAvailable
+        }
+
+        val validPositions = positions.filter {
+            it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0
+        }
+        if (validPositions.isEmpty()) {
+            return SendMovementsResult.EmptyPositions
+        }
+
+        val limitedPositions = validPositions.take(50)
+
+        val request = RecordMovementsRequest(
+            positions = limitedPositions.map { pos ->
+                GpsPositionRequest(
+                    latitude = pos.latitude,
+                    longitude = pos.longitude,
+                    recordedAt = if (!pos.recordedAt.isNullOrBlank()) pos.recordedAt else "1970-01-01T00:00:00Z",
+                    accuracyMeters = pos.accuracyMeters?.takeIf { it > 0 },
+                )
+            }
+        )
+
+        return try {
+            val response = gameApi.sendMovements(gameId, request)
+
+            _currentGame.update { currentGame ->
+                if (currentGame?.gameId == gameId) {
+                    val updatedSegments = currentGame.segments.map { segment ->
+                        val changed = response.changedSegments.firstOrNull { it.streetSegmentId == segment.streetSegmentId }
+                        if (changed != null) {
+                            segment.copy(state = StreetSegmentState.fromString(changed.state))
+                        } else {
+                            segment
+                        }
+                    }
+                    currentGame.copy(segments = updatedSegments)
+                } else {
+                    currentGame
+                }
+            }
+
+            val changedSegmentsDomain = response.changedSegments.map { changed ->
+                StreetSegment(
+                    streetSegmentId = changed.streetSegmentId,
+                    state = StreetSegmentState.fromString(changed.state),
+                    geometry = emptyList()
+                )
+            }
+
+            SendMovementsResult.Success(changedSegmentsDomain)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (_: ClientRequestException) {
+            SendMovementsResult.ServerError
+        } catch (_: ServerResponseException) {
+            SendMovementsResult.ServerError
+        } catch (_: Exception) {
+            SendMovementsResult.NetworkError
+        }
+    }
+
     override fun clearCurrentGame() {
         _currentGame.value = null
     }
+
 }

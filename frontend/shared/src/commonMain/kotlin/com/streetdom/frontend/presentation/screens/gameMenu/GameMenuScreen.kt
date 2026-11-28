@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.streetdom.frontend.presentation.permissions.rememberPlayLocationAction
 import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -22,7 +23,7 @@ fun GameMenuScreen(
         onBack = onBack,
         onCreateGame = viewModel::onCreateGameClick,
         onDeleteGame = viewModel::onDeleteGameClick,
-        onStartGame = {
+        onStartGame = rememberPlayLocationAction {
             viewModel.onStartGameClick(onStartGame)
         },
     )

@@ -6,18 +6,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.streetdom.frontend.domain.manager.GpsTrackerManager
-import com.streetdom.frontend.domain.model.GpsPosition
 import com.streetdom.frontend.domain.result.GetCurrentGameResult
 import com.streetdom.frontend.domain.result.GetGameSegmentsResult
 import com.streetdom.frontend.domain.useCase.GameUseCase
-import com.streetdom.frontend.domain.useCase.LocationUseCase
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class PlayViewModel(
-    private val locationUseCase: LocationUseCase,
     private val gameUseCase: GameUseCase,
     private val gpsTrackerManager: GpsTrackerManager,
 ) : ViewModel() {
@@ -25,13 +19,24 @@ class PlayViewModel(
     var uiState by mutableStateOf(PlayUiState())
         private set
 
-    private val _gpsPosition = MutableStateFlow<GpsPosition?>(null)
-    val gpsPosition: StateFlow<GpsPosition?> = _gpsPosition.asStateFlow()
-
     init {
+        loadGameData()
+        subscribeToGameState()
+        subscribeToTrackerState()
+    }
+
+    private fun subscribeToGameState() {
         viewModelScope.launch {
             gameUseCase.currentGame.collect { game ->
                 uiState = uiState.copy(currentGame = game)
+            }
+        }
+    }
+
+    private fun subscribeToTrackerState() {
+        viewModelScope.launch {
+            gpsTrackerManager.currentLocation.collect { pos ->
+                uiState = uiState.copy(currentGpsPosition = pos)
             }
         }
         viewModelScope.launch {
@@ -39,18 +44,20 @@ class PlayViewModel(
                 uiState = uiState.copy(isTrackingActive = isTracking)
             }
         }
-        loadGameData()
+        viewModelScope.launch {
+            gpsTrackerManager.signalQuality.collect { quality ->
+                uiState = uiState.copy(signalQuality = quality)
+            }
+        }
     }
 
-    fun loadGameData() {
+
+    private fun loadGameData() {
         viewModelScope.launch {
             uiState = uiState.copy(isLoading = true, errorMessage = null)
 
-            val currentGpsPosition = locationUseCase.getCurrentLocation()
-            _gpsPosition.value = currentGpsPosition
-
             var errorMessage: String? = null
-            if (gameUseCase.getCurrentGame() == null) {
+            if (gameUseCase.currentGame.value == null) {
                 errorMessage = when (gameUseCase.loadCurrentGame()) {
                     is GetCurrentGameResult.Success -> null
                     GetCurrentGameResult.NotFound -> "No current game found."
@@ -58,13 +65,10 @@ class PlayViewModel(
                     GetCurrentGameResult.ServerError -> "Server error loading current game."
                 }
             }
-            val currentGame = gameUseCase.getCurrentGame()
 
             uiState = uiState.copy(
                 isLoading = false,
-                currentGpsPosition = currentGpsPosition,
-                currentGame = currentGame,
-                errorMessage = errorMessage,
+                errorMessage = errorMessage
             )
         }
     }
@@ -78,8 +82,7 @@ class PlayViewModel(
             when (gameUseCase.loadGameSegments(gameId)) {
                 is GetGameSegmentsResult.Success -> {
                     uiState = uiState.copy(
-                        isLoading = false,
-                        currentGame = gameUseCase.getCurrentGame(),
+                        isLoading = false
                     )
                 }
                 is GetGameSegmentsResult.NotFound -> {

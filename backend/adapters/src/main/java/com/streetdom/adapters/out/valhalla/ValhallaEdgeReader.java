@@ -24,8 +24,8 @@ public class ValhallaEdgeReader {
     private static final long PEDESTRIAN_ACCESS = 2;
     private static final long MOTOR_VEHICLE_ACCESS = 1 | 8 | 32 | 64 | 128 | 512 | 1024;
     // Track, cycleway, mountain-bike trail, sidewalk, footway, steps, path,
-    // pedestrian street, bridleway and pedestrian crossing; access is checked separately.
-    private static final Set<Long> RUNNABLE_USES = Set.of(3L, 20L, 21L, 24L, 25L, 26L, 27L, 28L, 29L, 32L);
+    // pedestrian street and bridleway. Access is checked separately.
+    private static final Set<Long> RUNNABLE_USES = Set.of(3L, 20L, 21L, 24L, 25L, 26L, 27L, 28L, 29L);
     private final RestClient valhallaRestClient;
     private final ValhallaTileGeometryDecoder tileGeometryDecoder;
 

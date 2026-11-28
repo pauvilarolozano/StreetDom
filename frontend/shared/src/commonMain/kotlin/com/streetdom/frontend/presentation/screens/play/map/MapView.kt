@@ -13,15 +13,18 @@ import kotlinx.serialization.json.JsonObject
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.rememberCameraState
 import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.layers.CircleLayer
 import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.LineString
+import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
 import org.maplibre.spatialk.geojson.dsl.addFeature
 import org.maplibre.spatialk.geojson.dsl.buildFeatureCollection
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun MapView(
@@ -34,15 +37,28 @@ fun MapView(
 
     LaunchedEffect(gpsPosition) {
         gpsPosition?.let {
+            val currentPos = cameraState.position
+            val targetZoom = if (currentPos.zoom < 2.0) 18.0 else currentPos.zoom
             cameraState.animateTo(
-                CameraPosition(
+                finalPosition = CameraPosition(
                     target = Position(
                         it.longitude,
                         it.latitude
                     ),
-                    zoom = 18.0
-                )
+                    zoom = targetZoom,
+                    bearing = currentPos.bearing,
+                    tilt = currentPos.tilt
+                ),
+                duration = 1.seconds
             )
+        }
+    }
+
+    val userPositionFeatures = remember(gpsPosition) {
+        gpsPosition?.let {
+            buildFeatureCollection<Point, JsonObject?> {
+                addFeature(Point(Position(it.longitude, it.latitude)))
+            }
         }
     }
 
@@ -94,6 +110,18 @@ fun MapView(
                 source = infectedSource,
                 color = const(Color(0xFFFF1744)),
                 width = const(6.dp)
+            )
+        }
+
+        userPositionFeatures?.let { features ->
+            val userSource = rememberGeoJsonSource(data = GeoJsonData.Features(features))
+            CircleLayer(
+                id = "user-position-layer",
+                source = userSource,
+                color = const(Color(0xFF00B0FF)),
+                radius = const(10.dp),
+                strokeColor = const(Color.White),
+                strokeWidth = const(3.dp)
             )
         }
     }

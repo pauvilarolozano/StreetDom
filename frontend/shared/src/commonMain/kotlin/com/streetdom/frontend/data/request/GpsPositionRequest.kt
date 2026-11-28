@@ -7,5 +7,5 @@ data class GpsPositionRequest(
     val latitude: Double,
     val longitude: Double,
     val recordedAt: String,
-    val accuracyMeters: Double
+    val accuracyMeters: Double? = null
 )

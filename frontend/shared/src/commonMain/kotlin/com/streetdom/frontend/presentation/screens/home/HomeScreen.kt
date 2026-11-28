@@ -6,15 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.icerock.moko.permissions.DeniedAlwaysException
-import dev.icerock.moko.permissions.DeniedException
-import dev.icerock.moko.permissions.Permission
-import dev.icerock.moko.permissions.PermissionState
-import dev.icerock.moko.permissions.PermissionsController
-import dev.icerock.moko.permissions.compose.BindEffect
-import dev.icerock.moko.permissions.compose.rememberPermissionsControllerFactory
-import dev.icerock.moko.permissions.location.LOCATION
-import kotlinx.coroutines.launch
+import com.streetdom.frontend.presentation.permissions.rememberPlayLocationAction
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -27,11 +19,7 @@ fun HomeScreen(
 ) {
     val viewModel: HomeViewModel = koinViewModel()
 
-    val permissionsController = rememberPermissionsController()
-    val scope = rememberCoroutineScope()
-
-    var showLocationAccessDialog by remember { mutableStateOf(false) }
-    var showLocationBlockedDialog by remember { mutableStateOf(false) }
+    val onPlayClick = rememberPlayLocationAction(viewModel::onPlayClick)
     var showLocationDisabledDialog by remember { mutableStateOf(false) }
 
     HandleHomeEvents(
@@ -43,167 +31,16 @@ fun HomeScreen(
 
     HomeContent(
         uiState = viewModel.uiState,
-        onPlayClick = {
-            scope.launch {
-                handlePlayClick(
-                    permissionsController = permissionsController,
-                    onGranted = viewModel::onPlayClick,
-                    onNotGranted = { showLocationAccessDialog = true },
-                    onDeniedAlways = { showLocationBlockedDialog = true }
-                )
-            }
-        },
+        onPlayClick = onPlayClick,
         onRankingClick = onNavigateToRanking,
         onInventoryClick = onNavigateToInventory,
         onProfileClick = onNavigateToProfile,
         onLogoutClick = viewModel::onLogoutClick
     )
 
-    LocationAccessInfoDialog(
-        visible = showLocationAccessDialog,
-        onDismiss = { showLocationAccessDialog = false },
-        onContinue = {
-            showLocationAccessDialog = false
-
-            scope.launch {
-                requestLocationPermission(
-                    permissionsController = permissionsController,
-                    onGranted = onNavigateToPlay,
-                    onDeniedAlways = { showLocationBlockedDialog = true }
-                )
-            }
-        }
-    )
-
-    LocationPermissionBlockedDialog(
-        visible = showLocationBlockedDialog,
-        onDismiss = { showLocationBlockedDialog = false },
-        onOpenSettings = {
-            showLocationBlockedDialog = false
-            
-            scope.launch {
-                permissionsController.openAppSettings()
-            }
-        }
-    )
-
     LocationDisabledDialog(
         visible = showLocationDisabledDialog,
         onDismiss = { showLocationDisabledDialog = false }
-    )
-}
-
-@Composable
-private fun rememberPermissionsController(): PermissionsController {
-    val factory = rememberPermissionsControllerFactory()
-
-    val permissionsController = remember(factory) {
-        factory.createPermissionsController()
-    }
-
-    BindEffect(permissionsController)
-
-    return permissionsController
-}
-
-private suspend fun handlePlayClick(
-    permissionsController: PermissionsController,
-    onGranted: () -> Unit,
-    onNotGranted: () -> Unit,
-    onDeniedAlways: () -> Unit
-) {
-    val status = permissionsController.getPermissionState(
-        Permission.LOCATION
-    )
-
-    when (status) {
-        PermissionState.Granted -> onGranted()
-        PermissionState.DeniedAlways -> onDeniedAlways()
-        else -> onNotGranted()
-    }
-}
-
-private suspend fun requestLocationPermission(
-    permissionsController: PermissionsController,
-    onGranted: () -> Unit,
-    onDeniedAlways: () -> Unit
-) {
-    try {
-        permissionsController.providePermission(
-            Permission.LOCATION
-        )
-
-        onGranted()
-
-    } catch (_: DeniedAlwaysException) {
-        onDeniedAlways()
-
-    } catch (_: DeniedException) {
-        // User denied the permission.
-        // Stay on Home.
-    }
-}
-
-@Composable
-private fun LocationAccessInfoDialog(
-    onDismiss: () -> Unit,
-    visible: Boolean,
-    onContinue: () -> Unit
-) {
-    if (!visible) return
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text("Location Required")
-        },
-        text = {
-            Text(
-                "StreetDom needs your location to play and conquer the streets."
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onContinue) {
-                Text("Continue")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
-@Composable
-private fun LocationPermissionBlockedDialog(
-    visible: Boolean,
-    onDismiss: () -> Unit,
-    onOpenSettings: () -> Unit
-) {
-    if (!visible) return
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text("Permission Blocked")
-        },
-        text = {
-            Text(
-                "You have blocked location access. " +
-                        "Please enable it in the application settings."
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onOpenSettings) {
-                Text("Open Settings")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
     )
 }
 

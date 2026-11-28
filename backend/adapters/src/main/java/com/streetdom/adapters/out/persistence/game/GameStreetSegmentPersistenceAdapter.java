@@ -1,16 +1,15 @@
 package com.streetdom.adapters.out.persistence.game;
 
 import com.streetdom.adapters.out.persistence.game.entities.GameStreetSegmentEntity;
-import com.streetdom.adapters.out.persistence.game.entities.GameStreetSegmentId;
 import com.streetdom.adapters.out.persistence.game.jpa.GameStreetSegmentJpaRepository;
 import com.streetdom.adapters.out.persistence.game.mapper.GameStreetSegmentMapper;
+import com.streetdom.adapters.out.persistence.streetnetwork.mapper.GeometryMapper;
 import com.streetdom.application.port.out.game.GameStreetSegmentRepository;
 import com.streetdom.domain.model.game.GameStreetSegment;
+import com.streetdom.domain.model.geography.Location;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
-
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -20,6 +19,7 @@ public class GameStreetSegmentPersistenceAdapter implements GameStreetSegmentRep
 
     private final GameStreetSegmentJpaRepository gameStreetSegmentJpaRepository;
     private final GameStreetSegmentMapper mapper;
+    private final GeometryMapper geometryMapper;
 
     @Override
     public List<GameStreetSegment> findByGameId(UUID gameId) {
@@ -41,9 +41,9 @@ public class GameStreetSegmentPersistenceAdapter implements GameStreetSegmentRep
     }
 
     @Override
-    public Optional<GameStreetSegment> findByStreetSegmentIdAndGameId(UUID streetSegmentId, UUID gameId) {
-        return gameStreetSegmentJpaRepository.findById(new GameStreetSegmentId(gameId, streetSegmentId))
-                .map(mapper::toDomain);
+    public Set<UUID> findMatchingStreetSegmentIds(UUID gameId, List<Location> trace, double radiusMeters) {
+        return gameStreetSegmentJpaRepository.findMatchingStreetSegmentIds(
+                gameId, geometryMapper.toLineString(trace).toText(), radiusMeters);
     }
 
     @Override

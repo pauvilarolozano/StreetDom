@@ -3,11 +3,13 @@ package com.streetdom.frontend.data.remote
 import com.streetdom.frontend.data.config.ApiConfig
 import com.streetdom.frontend.data.request.CreateGameRequest
 import com.streetdom.frontend.data.request.FinishGameRequest
+import com.streetdom.frontend.data.request.RecordMovementsRequest
 import com.streetdom.frontend.data.request.StartGameRequest
 import com.streetdom.frontend.data.response.CreateGameResponse
 import com.streetdom.frontend.data.response.CurrentGameResponse
 import com.streetdom.frontend.data.response.FinishGameResponse
 import com.streetdom.frontend.data.response.GameSegmentsResponse
+import com.streetdom.frontend.data.response.MovementsResponse
 import com.streetdom.frontend.data.response.StartGameResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -20,9 +22,14 @@ class KtorGameApi(
     private val authenticatedClient: HttpClient,
 ) : GameApi {
 
-    override suspend fun getCurrentGame(): CurrentGameResponse? {
+    override suspend fun fetchCurrentGame(): CurrentGameResponse? {
         val response = authenticatedClient.get(ApiConfig.CURRENT_GAME_URL)
         return if (response.status == HttpStatusCode.NoContent) null else response.body()
+    }
+
+    override suspend fun fetchGameSegments(gameId: String): GameSegmentsResponse {
+        val response = authenticatedClient.get(ApiConfig.getGameSegmentsUrl(gameId))
+        return response.body()
     }
 
     override suspend fun createGame(request: CreateGameRequest): CreateGameResponse {
@@ -46,8 +53,10 @@ class KtorGameApi(
         return response.body()
     }
 
-    override suspend fun getGameSegments(gameId: String): GameSegmentsResponse {
-        val response = authenticatedClient.get(ApiConfig.getGameSegmentsUrl(gameId))
+    override suspend fun sendMovements(gameId: String, request: RecordMovementsRequest): MovementsResponse {
+        val response = authenticatedClient.post(ApiConfig.getMovementsUrl(gameId)) {
+            setBody(request)
+        }
         return response.body()
     }
 }

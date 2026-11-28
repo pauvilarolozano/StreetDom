@@ -11,8 +11,6 @@ import com.streetdom.domain.exception.game.PlayerNotFoundException;
 import com.streetdom.domain.model.game.Game;
 import com.streetdom.domain.model.game.GameStreetSegment;
 import com.streetdom.domain.model.game.Player;
-import com.streetdom.domain.model.geography.Location;
-import com.streetdom.domain.model.geography.GpsPosition;
 import com.streetdom.domain.model.interaction.InteractionType;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -50,11 +48,7 @@ public class ProcessMovementService implements ProcessMovementUseCase {
         Player player = playerRepository.findPlayerById(userId, gameId)
                 .orElseThrow(() -> new PlayerNotFoundException(userId, gameId));
 
-        List<Location> locations = command.locations().stream()
-                .map(GpsPosition::location)
-                .toList();
-
-        Set<UUID> streetSegmentIds = mapMatchingService.match(locations);
+        Set<UUID> streetSegmentIds = mapMatchingService.match(gameId, command.locations());
 
         if (streetSegmentIds.isEmpty()) {
             return new InteractionResult(List.of());
