@@ -1,19 +1,19 @@
 package com.streetdom.application.port.out.game;
 
-import com.streetdom.domain.model.game.Player;
+import com.streetdom.domain.model.game.player.Player;
 import com.streetdom.domain.model.game.GameState;
 
-import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface PlayerRepository {
-    Optional<Player> findPlayerById(UUID userId, UUID gameId);
-    Optional<UUID> findGameIdByUserIdAndGameState(UUID userId, GameState state);
+    Optional<Player> findPlayerByGameIdAndUserId(UUID gameId, UUID userId);
+    boolean existsByGameIdAndUserId(UUID gameId, UUID userId);
+
+    Optional<UUID> findGameIdByUserIdAndGameStates(UUID id, Collection<GameState> states);
 
     void save(Player player);
-    void saveAll(List<Player> players);
 
-    List<Player> findByGameId(UUID gameId);
 
 }

@@ -65,7 +65,7 @@ public class GameExceptionHandler {
                 .status(HttpStatus.NOT_FOUND)
                 .body(new ErrorResponse(
                         "PLAYER_NOT_FOUND",
-                        "The player was not found in the requested game"
+                        "The currentPlayer was not found in the requested game"
                 ));
     }
 

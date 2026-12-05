@@ -37,8 +37,9 @@ public class GameSegmentService implements GameSegmentUseCase {
         Game game = gameRepository.findById(query.gameId())
                 .orElseThrow(() -> new GameNotFoundException(query.gameId()));
 
-        playerRepository.findPlayerById(query.userId(), query.gameId())
-                .orElseThrow(() -> new PlayerNotFoundException(query.userId(), query.gameId()));
+        if (!playerRepository.existsByGameIdAndUserId(query.gameId(), query.userId())) {
+            throw new PlayerNotFoundException(query.userId(), query.gameId());
+        }
 
         Map<UUID, StreetSegmentState> statesById = gameStreetSegmentRepository.findByGameId(game.getId())
                 .stream()

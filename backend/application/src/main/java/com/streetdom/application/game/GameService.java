@@ -7,7 +7,6 @@ import com.streetdom.application.game.result.FinishGameResult;
 import com.streetdom.application.game.result.CreateGameResult;
 import com.streetdom.application.game.result.StartGameResult;
 import com.streetdom.application.game.usecases.GameUseCase;
-import com.streetdom.application.game.usecases.GameSegmentUseCase;
 import com.streetdom.application.game.query.GetCurrentGameQuery;
 import com.streetdom.application.game.query.GetGameSegmentsQuery;
 import com.streetdom.application.game.result.CurrentGameResult;
@@ -23,6 +22,9 @@ import com.streetdom.domain.exception.game.GameNotInCreatedStateException;
 import com.streetdom.domain.exception.game.PlayerNotFoundException;
 import com.streetdom.domain.exception.game.PlayerAlreadyInActiveGameException;
 import com.streetdom.domain.model.game.*;
+import com.streetdom.domain.model.game.player.HumanPlayer;
+import com.streetdom.domain.model.game.player.Player;
+import com.streetdom.domain.model.game.player.PlayerRole;
 import com.streetdom.domain.model.geography.GeographicArea;
 import com.streetdom.domain.model.geography.GeographicCell;
 import com.streetdom.domain.model.streetnetwork.StreetSegment;
@@ -43,34 +45,41 @@ public class GameService implements GameUseCase {
     private final GeoLocationProvider geoLocationProvider;
     private final StreetNetworkRepository streetNetworkRepository;
     private final GameServiceMapper mapper;
-    private final GameSegmentUseCase gameSegmentUseCase;
+    private final GameSegmentService gameSegmentService;
     private final Clock clock;
-    
-    //private final int MIN_PLAYERS = 6;
 
     @Override
     @Transactional
     public Optional<CurrentGameResult> getCurrentGame(GetCurrentGameQuery query) {
-        return gameRepository.findLatestByUserIdAndState(query.userId(), GameState.IN_PROGRESS)
-                .or(() -> gameRepository.findLatestByUserIdAndState(query.userId(), GameState.CREATED))
-                .map(game -> {
-                    Player player = playerRepository.findPlayerById(query.userId(), game.getId())
-                            .orElseThrow(() -> new PlayerNotFoundException(query.userId(), game.getId()));
+        return gameRepository.findByUserIdAndStates(
+                query.userId(),
+                Set.of(GameState.CREATED, GameState.IN_PROGRESS)
 
-                    GameSegmentsResult gameSegments = gameSegmentUseCase.getGameSegments(new GetGameSegmentsQuery(query.userId(), game.getId()));
-                    return mapper.toCurrentGameResult(game, player, gameSegments);
-                });
+        ).map(game -> {
+            Player player = playerRepository.findPlayerByGameIdAndUserId(game.getId(),query.userId())
+                    .orElseThrow(() -> new PlayerNotFoundException(query.userId(), game.getId()));
+
+            GameSegmentsResult gameSegments =
+                    gameSegmentService.getGameSegments(new GetGameSegmentsQuery(query.userId(), game.getId()));
+
+            //TODO: Crear bots
+            List<Player> otherPlayers = List.of();
+            return mapper.toCurrentGameResult(game, player, otherPlayers, gameSegments);
+        });
     }
 
     @Override
     @Transactional
     public CreateGameResult createGame(CreateGameCommand command) {
 
-        playerRepository.findGameIdByUserIdAndGameState(command.userId(), GameState.IN_PROGRESS)
-                .or(() -> playerRepository.findGameIdByUserIdAndGameState(command.userId(), GameState.CREATED))
-                .ifPresent(gameId -> {
-                    throw new PlayerAlreadyInActiveGameException(command.userId(), gameId);
-                });
+        UUID userId = command.userId();
+
+        playerRepository.findGameIdByUserIdAndGameStates(
+                userId,
+                Set.of(GameState.IN_PROGRESS, GameState.CREATED)
+        ).ifPresent(gameId -> {
+            throw new PlayerAlreadyInActiveGameException(userId, gameId);
+        });
 
         GeographicCell originCell = geoLocationProvider.getCell(command.gpsPosition().location());
         Set<GeographicCell> playableCells = geoLocationProvider.getCellsWithinDistance(originCell,2);
@@ -86,15 +95,18 @@ public class GameService implements GameUseCase {
         Game game = Game.create(now);
         gameRepository.save(game);
 
+        UUID gameId = game.getId();
+
         List<GameStreetSegment> gameStreetSegments = streetSegments.stream()
-                .map(streetSegment -> GameStreetSegment.create(game.getId(), streetSegment.getId()))
+                .map(segment -> GameStreetSegment.create(gameId, segment.getId()))
                 .toList();
+
         gameStreetSegmentRepository.saveAll(gameStreetSegments);
 
-        Player player = Player.create(command.userId(), game.getId(), now);
+        Player player = HumanPlayer.create(gameId, now, userId);
         playerRepository.save(player);
 
-        return new CreateGameResult(game.getId(), game.getState());
+        return new CreateGameResult(gameId, game.getState());
     }
 
 
@@ -102,6 +114,8 @@ public class GameService implements GameUseCase {
     @Transactional
     public StartGameResult startGame(StartGameCommand command) {
         UUID gameId = command.gameId();
+        UUID userId = command.userId();
+
         Game game = gameRepository.findById(gameId)
                 .orElseThrow(() -> new GameNotFoundException(gameId));
 
@@ -109,21 +123,25 @@ public class GameService implements GameUseCase {
             throw new GameNotInCreatedStateException(gameId);
         }
 
-        Player player = playerRepository.findPlayerById(command.userId(), gameId)
-                .orElseThrow(() -> new PlayerNotFoundException(command.userId(), gameId));
+        Player player = playerRepository.findPlayerByGameIdAndUserId(gameId,userId)
+                .orElseThrow(() -> new PlayerNotFoundException(userId, gameId));
 
-        playerRepository.findGameIdByUserIdAndGameState(command.userId(), GameState.IN_PROGRESS)
-                .ifPresent(activeGameId -> {
-                    throw new PlayerAlreadyInActiveGameException(command.userId(), activeGameId);
-                });
+        // TODO: Guarantee single active game per user under concurrent game activation requests.
+        playerRepository.findGameIdByUserIdAndGameStates(
+                userId,
+                Set.of(GameState.CREATED, GameState.IN_PROGRESS)
+        ).ifPresent(activeGameId -> {
+            throw new PlayerAlreadyInActiveGameException(userId, activeGameId);
+        });
 
-        player.assignInfectedRole();  //TODO modificar esta asignacion en el futuro
+        //TODO modificar esta asignacion en el futuro
+        player.assignRole(PlayerRole.INFECTED);
         playerRepository.save(player);
 
         game.start(clock.instant());
         gameRepository.save(game);
 
-        return mapper.toResult(game, player);
+        return mapper.toPlayerResult(game, player);
     }
 
     @Override
@@ -133,8 +151,9 @@ public class GameService implements GameUseCase {
         Game game = gameRepository.findById(gameId)
                 .orElseThrow(() -> new GameNotFoundException(gameId));
 
-        playerRepository.findPlayerById(command.userId(), gameId)
-                .orElseThrow(() -> new PlayerNotFoundException(command.userId(), gameId));
+        if (!playerRepository.existsByGameIdAndUserId(gameId,command.userId())) {
+            throw new PlayerNotFoundException(command.userId(), gameId);
+        }
 
         game.finish(clock.instant());
         gameRepository.save(game);

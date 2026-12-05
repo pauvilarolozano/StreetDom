@@ -1,25 +1,41 @@
 package com.streetdom.adapters.out.persistence.game.mapper;
 
 import com.streetdom.adapters.out.persistence.game.entities.PlayerEntity;
-import com.streetdom.adapters.out.persistence.game.entities.PlayerId;
-import com.streetdom.domain.model.game.Player;
+import com.streetdom.domain.model.game.player.BotPlayer;
+import com.streetdom.domain.model.game.player.HumanPlayer;
+import com.streetdom.domain.model.game.player.Player;
 import org.springframework.stereotype.Component;
 
 @Component
 public class PlayerMapper {
 
     public Player toDomain(PlayerEntity entity) {
-        return Player.builder()
-                .userId(entity.getPlayerId().getUserId())
-                .gameId(entity.getPlayerId().getGameId())
-                .role(entity.getRole())
-                .joinedAt(entity.getJoinedAt())
-                .build();
+
+        return switch (entity.getType()) {
+            case HUMAN -> new HumanPlayer(
+                    entity.getId(),
+                    entity.getGameId(),
+                    entity.getRole(),
+                    entity.getJoinedAt(),
+                    entity.getUserId()
+            );
+            case BOT -> new BotPlayer(
+                    entity.getId(),
+                    entity.getGameId(),
+                    entity.getRole(),
+                    entity.getJoinedAt()
+            );
+        };
     }
 
     public PlayerEntity toEntity(Player player) {
         return PlayerEntity.builder()
-                .playerId(new PlayerId(player.getUserId(), player.getGameId()))
+                .id(player.getId())
+                .gameId(player.getGameId())
+                .userId(player instanceof HumanPlayer human
+                        ? human.getUserId()
+                        : null)
+                .type(player.getType())
                 .role(player.getRole())
                 .joinedAt(player.getJoinedAt())
                 .build();

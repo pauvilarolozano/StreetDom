@@ -1,7 +1,6 @@
 package com.streetdom.application.game.result;
 
 import com.streetdom.domain.model.game.GameState;
-
 import java.time.Instant;
 import java.util.UUID;
 import java.util.List;
@@ -12,6 +11,7 @@ public record CurrentGameResult(
         Instant createdAt,
         Instant startedAt,
         Instant finishedAt,
-        PlayerResult player,
+        PlayerResult currentPlayer,
+        List<PlayerResult> otherPlayers,
         List<GameSegmentResult> segments
 ) {}

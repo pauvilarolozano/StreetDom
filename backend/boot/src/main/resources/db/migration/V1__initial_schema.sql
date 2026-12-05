@@ -62,14 +62,34 @@ CREATE TABLE game_street_segment (
 );
 
 CREATE TABLE player (
-    user_id UUID NOT NULL,
+    id UUID NOT NULL,
     game_id UUID NOT NULL,
-    joined_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    user_id UUID,
+    type VARCHAR(50) NOT NULL,
     role VARCHAR(50) NOT NULL,
+    joined_at TIMESTAMP WITH TIME ZONE NOT NULL,
 
-    CONSTRAINT pk_player PRIMARY KEY (user_id, game_id),
-    CONSTRAINT fk_player_user FOREIGN KEY (user_id) REFERENCES auth_user(id),
-    CONSTRAINT fk_player_game FOREIGN KEY (game_id) REFERENCES game(id)
+    CONSTRAINT pk_player
+        PRIMARY KEY (id),
+
+    CONSTRAINT fk_player_game
+        FOREIGN KEY (game_id) REFERENCES game(id),
+
+    CONSTRAINT fk_player_user
+        FOREIGN KEY (user_id) REFERENCES auth_user(id),
+
+    CONSTRAINT uk_player_user_game
+        UNIQUE (user_id, game_id),
+
+    CONSTRAINT chk_player_type
+        CHECK (type IN ('HUMAN', 'BOT')),
+
+    CONSTRAINT chk_player_user_type
+        CHECK (
+            (type = 'HUMAN' AND user_id IS NOT NULL)
+                OR
+            (type = 'BOT' AND user_id IS NULL)
+        )
 );
 
 CREATE INDEX idx_player_game_id

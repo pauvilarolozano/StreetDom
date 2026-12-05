@@ -2,10 +2,8 @@ package com.streetdom.adapters.out.persistence.game.entities;
 
 import com.streetdom.domain.model.game.GameState;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
+
 import java.time.Instant;
 import java.util.UUID;
 
@@ -13,7 +11,7 @@ import java.util.UUID;
 @Table(name = "game")
 @Builder
 @AllArgsConstructor
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
 public class GameEntity {
 

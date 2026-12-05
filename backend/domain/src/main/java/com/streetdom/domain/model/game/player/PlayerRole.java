@@ -1,4 +1,4 @@
-package com.streetdom.domain.model.game;
+package com.streetdom.domain.model.game.player;
 
 public enum PlayerRole {
     UNASSIGNED,

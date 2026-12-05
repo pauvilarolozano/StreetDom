@@ -12,6 +12,7 @@ public record CurrentGameResponse(
         Instant createdAt,
         Instant startedAt,
         Instant finishedAt,
-        PlayerResponse player,
+        PlayerResponse currentPlayer,
+        List<PlayerResponse> otherPlayers,
         List<GameSegmentResponse> segments
 ) {}

@@ -36,7 +36,8 @@ public class GameWebMapper {
                 result.createdAt(),
                 result.startedAt(),
                 result.finishedAt(),
-                playerWebMapper.toResponse(result.player()),
+                playerWebMapper.toResponse(result.currentPlayer()),
+                result.otherPlayers().stream().map(playerWebMapper::toResponse).toList(),
                 result.segments().stream().map(this::toResponse).toList()
         );
     }

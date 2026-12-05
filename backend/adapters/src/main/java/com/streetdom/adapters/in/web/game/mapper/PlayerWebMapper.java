@@ -9,12 +9,11 @@ public class PlayerWebMapper {
 
     public PlayerResponse toResponse(PlayerResult result) {
         return new PlayerResponse(
-                result.userId(),
+                result.id(),
                 result.gameId(),
                 result.role(),
-                result.joinedAt()
+                result.joinedAt(),
+                result.type()
         );
     }
-
-
 }

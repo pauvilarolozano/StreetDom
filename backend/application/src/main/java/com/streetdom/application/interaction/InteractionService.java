@@ -2,7 +2,7 @@ package com.streetdom.application.interaction;
 
 import com.streetdom.application.interaction.result.InteractionResult;
 import com.streetdom.domain.model.game.GameStreetSegment;
-import com.streetdom.domain.model.game.Player;
+import com.streetdom.domain.model.game.player.Player;
 import com.streetdom.domain.model.game.StreetSegmentState;
 import com.streetdom.domain.model.interaction.InteractionType;
 import org.springframework.stereotype.Service;
