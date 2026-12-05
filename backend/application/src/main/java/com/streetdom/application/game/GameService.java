@@ -141,7 +141,7 @@ public class GameService implements GameUseCase {
         game.start(clock.instant());
         gameRepository.save(game);
 
-        return mapper.toPlayerResult(game, player);
+        return mapper.toStartGameResult(game, player);
     }
 
     @Override

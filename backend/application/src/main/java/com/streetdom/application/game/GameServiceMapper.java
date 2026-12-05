@@ -8,7 +8,6 @@ import com.streetdom.application.game.result.GameSegmentsResult;
 import com.streetdom.domain.model.game.Game;
 import com.streetdom.domain.model.game.player.Player;
 import org.springframework.stereotype.Component;
-
 import java.util.List;
 
 @Component
@@ -32,7 +31,7 @@ public class GameServiceMapper {
         );
     }
 
-    public StartGameResult toPlayerResult(Game game, Player player) {
+    public StartGameResult toStartGameResult(Game game, Player player) {
         return new StartGameResult(
                 game.getId(),
                 game.getState(),
