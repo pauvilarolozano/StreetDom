@@ -6,6 +6,8 @@ import com.streetdom.domain.model.game.player.HumanPlayer;
 import com.streetdom.domain.model.game.player.Player;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 @Component
 public class PlayerMapper {
 
@@ -29,12 +31,21 @@ public class PlayerMapper {
     }
 
     public PlayerEntity toEntity(Player player) {
+        UUID userId;
+        if (player instanceof HumanPlayer human) {
+            userId = human.getUserId();
+        } else if (player instanceof BotPlayer) {
+            userId = null;
+        } else {
+            throw new IllegalArgumentException(
+                    "Unsupported player subtype: " + player.getClass().getName()
+            );
+        }
+
         return PlayerEntity.builder()
                 .id(player.getId())
                 .gameId(player.getGameId())
-                .userId(player instanceof HumanPlayer human
-                        ? human.getUserId()
-                        : null)
+                .userId(userId)
                 .type(player.getType())
                 .role(player.getRole())
                 .joinedAt(player.getJoinedAt())

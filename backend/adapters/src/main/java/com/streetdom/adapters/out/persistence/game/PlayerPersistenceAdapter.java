@@ -8,6 +8,7 @@ import com.streetdom.domain.model.game.GameState;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +23,13 @@ public class PlayerPersistenceAdapter implements PlayerRepository {
     public Optional<Player> findPlayerByGameIdAndUserId(UUID gameId, UUID userId) {
         return playerJpaRepository.findPlayerByGameIdAndUserId(gameId, userId)
                 .map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Player> findPlayersByGameId(UUID gameId) {
+        return playerJpaRepository.findAllByGameId(gameId).stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override

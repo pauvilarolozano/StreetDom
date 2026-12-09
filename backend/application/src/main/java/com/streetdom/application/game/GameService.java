@@ -62,8 +62,9 @@ public class GameService implements GameUseCase {
             GameSegmentsResult gameSegments =
                     gameSegmentService.getGameSegments(new GetGameSegmentsQuery(query.userId(), game.getId()));
 
-            //TODO: Crear bots
-            List<Player> otherPlayers = List.of();
+            List<Player> otherPlayers = playerRepository.findPlayersByGameId(game.getId()).stream()
+                    .filter(otherPlayer -> !otherPlayer.getId().equals(player.getId()))
+                    .toList();
             return mapper.toCurrentGameResult(game, player, otherPlayers, gameSegments);
         });
     }

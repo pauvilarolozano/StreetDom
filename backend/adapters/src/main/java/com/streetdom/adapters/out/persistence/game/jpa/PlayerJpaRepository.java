@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,6 +14,7 @@ public interface PlayerJpaRepository extends JpaRepository<PlayerEntity, UUID> {
 
 
     Optional<PlayerEntity> findPlayerByGameIdAndUserId(UUID gameId, UUID userId);
+    List<PlayerEntity> findAllByGameId(UUID gameId);
     boolean existsByGameIdAndUserId(UUID gameId, UUID userId);
 
     @Query("""
