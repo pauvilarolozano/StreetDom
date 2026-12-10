@@ -14,6 +14,11 @@ public interface PlayerRepository {
     boolean existsByGameIdAndUserId(UUID gameId, UUID userId);
 
     Optional<UUID> findGameIdByUserIdAndGameStates(UUID id, Collection<GameState> states);
+    List<UUID> findOtherGameIdsByUserIdAndStates(
+            UUID userId,
+            Collection<GameState> states,
+            UUID currentGameId
+    );
 
     void save(Player player);
 

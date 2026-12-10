@@ -6,6 +6,6 @@ import kotlinx.serialization.Serializable
 data class StartGameResponse(
     val gameId: String,
     val state: String,
-    val startedAt: String? = null,
-    val player: PlayerResponse? = null,
+    val startedAt: String,
+    val player: PlayerResponse,
 )

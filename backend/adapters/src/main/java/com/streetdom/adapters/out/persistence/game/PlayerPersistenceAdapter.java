@@ -43,6 +43,15 @@ public class PlayerPersistenceAdapter implements PlayerRepository {
     }
 
     @Override
+    public List<UUID> findOtherGameIdsByUserIdAndStates(
+            UUID userId,
+            Collection<GameState> states,
+            UUID currentGameId
+    ) {
+        return playerJpaRepository.findOtherGameIdsByUserIdAndStates(userId, states, currentGameId);
+    }
+
+    @Override
     public void save(Player player) {
         playerJpaRepository.save(mapper.toEntity(player));
     }

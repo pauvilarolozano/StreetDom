@@ -4,8 +4,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class PlayerResponse(
-    val userId: String,
+    val id: String,
     val gameId: String,
     val role: String,
-    val joinedAt: String
+    val joinedAt: String,
+    val type: String,
 )

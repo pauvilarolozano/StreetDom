@@ -9,6 +9,7 @@ data class CurrentGameResponse(
     val createdAt: String,
     val startedAt: String? = null,
     val finishedAt: String? = null,
-    val player: PlayerResponse,
+    val currentPlayer: PlayerResponse,
+    val otherPlayers: List<PlayerResponse>,
     val segments: List<StreetSegmentResponse>,
 )

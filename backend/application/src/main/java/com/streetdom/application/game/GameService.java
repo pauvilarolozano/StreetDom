@@ -128,10 +128,11 @@ public class GameService implements GameUseCase {
                 .orElseThrow(() -> new PlayerNotFoundException(userId, gameId));
 
         // TODO: Guarantee single active game per user under concurrent game activation requests.
-        playerRepository.findGameIdByUserIdAndGameStates(
+        playerRepository.findOtherGameIdsByUserIdAndStates(
                 userId,
-                Set.of(GameState.CREATED, GameState.IN_PROGRESS)
-        ).ifPresent(activeGameId -> {
+                Set.of(GameState.CREATED, GameState.IN_PROGRESS),
+                gameId
+        ).stream().findFirst().ifPresent(activeGameId -> {
             throw new PlayerAlreadyInActiveGameException(userId, activeGameId);
         });
 

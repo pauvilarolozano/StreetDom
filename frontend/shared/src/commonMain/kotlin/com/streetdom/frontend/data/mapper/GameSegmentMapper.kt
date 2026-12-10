@@ -1,11 +1,13 @@
 package com.streetdom.frontend.data.mapper
 
 import com.streetdom.frontend.data.response.CurrentGameResponse
+import com.streetdom.frontend.data.response.PlayerResponse
 import com.streetdom.frontend.data.response.StreetSegmentResponse
 import com.streetdom.frontend.domain.model.CurrentGame
 import com.streetdom.frontend.domain.model.GpsPosition
 import com.streetdom.frontend.domain.model.Player
 import com.streetdom.frontend.domain.model.PlayerRole
+import com.streetdom.frontend.domain.model.PlayerType
 import com.streetdom.frontend.domain.model.StreetSegment
 import com.streetdom.frontend.domain.model.StreetSegmentState
 
@@ -15,18 +17,20 @@ fun StreetSegmentResponse.toDomain(): StreetSegment = StreetSegment(
     geometry = geometry.map { GpsPosition(latitude = it.latitude, longitude = it.longitude) }
 )
 
+fun PlayerResponse.toDomain(): Player = Player(
+    id = id,
+    gameId = gameId,
+    type = PlayerType.fromString(type),
+    role = PlayerRole.fromString(role),
+    joinedAt = joinedAt,
+)
+
 fun CurrentGameResponse.toDomain(): CurrentGame = CurrentGame(
     gameId = gameId,
     state = state,
     segments = segments.map { it.toDomain() },
-    player = player.let { p ->
-        Player(
-            userId = p.userId,
-            gameId = p.gameId,
-            role = PlayerRole.fromString(p.role),
-            joinedAt = p.joinedAt
-        )
-    },
+    currentPlayer = currentPlayer.toDomain(),
+    otherPlayers = otherPlayers.map { it.toDomain() },
     createdAt = createdAt,
     startedAt = startedAt,
     finishedAt = finishedAt,

@@ -10,8 +10,6 @@ import com.streetdom.frontend.data.request.StartGameRequest
 import com.streetdom.frontend.data.response.ErrorResponse
 import com.streetdom.frontend.domain.model.CurrentGame
 import com.streetdom.frontend.domain.model.GpsPosition
-import com.streetdom.frontend.domain.model.Player
-import com.streetdom.frontend.domain.model.PlayerRole
 import com.streetdom.frontend.domain.model.StreetSegment
 import com.streetdom.frontend.domain.model.StreetSegmentState
 import com.streetdom.frontend.domain.repository.GameRepository
@@ -77,15 +75,8 @@ class GameRepositoryImpl(
                 if (activeGame?.gameId == gameId) {
                     activeGame.copy(
                         state = response.state,
-                        startedAt = response.startedAt ?: activeGame.startedAt,
-                        player = response.player?.let { p ->
-                            Player(
-                                userId = p.userId,
-                                gameId = p.gameId,
-                                role = PlayerRole.fromString(p.role),
-                                joinedAt = p.joinedAt,
-                            )
-                        } ?: activeGame.player,
+                        startedAt = response.startedAt,
+                        currentPlayer = response.player.toDomain(),
                     )
                 } else {
                     activeGame
